@@ -107,6 +107,43 @@
   .urlbox { font-size: 14px; background: #F7F3EE; }
   .warn { font-size: 13px; color: var(--sun-d); margin: 8px 0 12px; }
   .admin-link { margin-top: 18px; }
+  .tabs { display: flex; background: #F1E6D8; border-radius: 99px; padding: 4px; margin: 8px 0 12px; }
+  .tabs button { flex: 1; border: 0; background: none; border-radius: 99px; padding: 8px 0; font-size: 15px; color: var(--ink); cursor: pointer; }
+  .tabs button.on { background: #fff; font-weight: 700; color: var(--sun-d); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .tiles { display: flex; gap: 8px; }
+  .tile { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; text-align: center; }
+  .tile b { display: block; font-size: 24px; line-height: 1.3; color: var(--ink); }
+  .tile b small { font-size: 13px; font-weight: 400; }
+  .tile span { font-size: 12px; color: var(--mute); }
+  .insight { background: var(--sun-l); border-radius: 14px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
+  .insight p { margin: 0 0 4px; } .insight p:last-child { margin: 0; }
+  .sec { font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
+  .chartwrap { position: relative; }
+  .chartwrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chartnote { font-size: 13px; color: var(--mute); min-height: 1.5em; margin-top: 4px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 12px; }
+  .cal .h { color: var(--mute); }
+  .cal .d { aspect-ratio: 1; border-radius: 8px; background: #F6EFE6; display: flex; align-items: center; justify-content: center; color: #A9A09A; font-size: 12px; }
+  .cal .d.w { background: var(--sun); color: #fff; font-weight: 700; }
+  .cal .d.t { outline: 2px solid var(--navy); }
+  .bars .b { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+  .bars .b .n { flex: 0 0 64px; }
+  .bars .b .bar { height: 14px; background: var(--sun-d); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bars .b .c { color: var(--mute); font-size: 13px; }
+  .words .chip { cursor: default; }
+  .words .chip small { color: var(--mute); margin-left: 4px; }
+  .lessons .li { border-left: 3px solid var(--sun); padding: 4px 0 4px 10px; margin: 8px 0; cursor: pointer; }
+  .lessons .li small { display: block; color: var(--mute); font-size: 12px; }
+  .entry { cursor: pointer; }
+  .entry .eh { display: flex; justify-content: space-between; font-size: 13px; color: var(--sun-d); font-weight: 700; }
+  .entry .ev { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .entry.open .ev { display: block; }
+  .entry .more { display: none; font-size: 15px; margin-top: 8px; }
+  .entry.open .more { display: block; }
+  .entry .more div { margin: 6px 0; } .entry .more b { font-size: 12px; color: var(--sun-d); display: block; }
+  .entry.flash { animation: flash 1.2s ease; }
+  @keyframes flash { 0%, 40% { background: var(--sun-l); } 100% { background: #fff; } }
+  .empty { text-align: center; color: var(--mute); padding: 30px 0; }
   .nosr .kbd { display: block; }
 </style>
 </head>
@@ -143,6 +180,7 @@
     </div>
     <button class="btn main" id="startBtn">🎤 話してはじめる</button>
     <p class="example center" style="margin-top:10px">きれいに話さなくて大丈夫。言いよどみも、そのままでOK</p>
+    <button class="btn text" id="histBtn1" style="margin-top:6px">📖 これまでの記録とふりかえり</button>
     <button class="btn text admin-link" id="adminBtn" style="display:none">👥 メンバーと設定（管理者）</button>
   </section>
 
@@ -202,7 +240,18 @@
     <h1 class="center">送りました。おつかれさま！</h1>
     <p class="sub center" id="doneMsg"></p>
     <div class="card center" id="doneQuote"></div>
-    <button class="btn ghost" id="againBtn">もう1つ話す</button>
+    <button class="btn main" id="histBtn2">📖 これまでの記録を見る</button>
+    <button class="btn text" id="againBtn" style="margin-top:6px">もう1つ話す</button>
+  </section>
+
+  <!-- これまでの記録とふりかえり -->
+  <section class="screen" id="s-hist">
+    <button class="btn text" id="histBack" style="width:auto;padding:6px 0">← はじめの画面へ</button>
+    <h2>これまでの記録とふりかえり</h2>
+    <div class="tabs" id="histTabs">
+      <button data-p="this" class="on">今月</button><button data-p="prev">先月</button><button data-p="all">ぜんぶ</button>
+    </div>
+    <div id="histBody"><p class="empty">読み込み中…</p></div>
   </section>
 </div>
 
@@ -233,7 +282,7 @@
 /* ===== 設定 =====
  * API_URL：GASを「ウェブアプリ」としてデプロイしたURL（…/exec）。
  * この画面をGitHub Pagesなどに置くときだけ入れる。GASから直接開くときは空のままでOK。 */
-const API_URL = 'https://script.google.com/macros/s/AKfycbx3YtrEB25DzDcQ5CrPVdqhP_aOhXHowtvp3yrIyswjZRKxncH2Kw8J1xTx1PwLmNst/exec';
+const API_URL = '';
 const INJECTED_TOKEN = '<?= token ?>';
 
 /* ===== 質問の設計 ===== */
@@ -302,6 +351,8 @@ function demoApi(b) {
         last: last ? { date: last.date, event: last.event, lesson: last.lesson } : null, appUrl: '' }; }
     case 'save': log.push(Object.assign({ date: todayKey, month: month, name: me.name }, b)); localStorage.setItem('kn_demo', JSON.stringify(log));
       return { ok: true, monthCount: days(log.filter(x => (x.name || 'デモ') === me.name)) };
+    case 'history': return { ok: true, entries: mine.map(x => ({ at: x.at || x.date, date: x.date, event: x.event, thought: x.thought, lesson: x.lesson,
+      feel: x.feel || 0, values: x.values || [], share: x.share })) };
     case 'focus': me.focus = String(b.text || '').trim(); me.focusMonth = me.focus ? month : ''; saveMs(); return { ok: true, focus: me.focus };
   }
   if (!me.admin) return { ok: false, error: 'not_admin' };
@@ -635,7 +686,206 @@ function openMore(m) {
   };
 }
 
+/* ===== これまでの記録とふりかえり（分析はこの端末の中で行う） ===== */
+let hist = null, histPeriod = 'this';
+const pad = n => String(n).padStart(2, '0');
+const normDate = s => { const m = String(s).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? `${m[1]}/${pad(m[2])}/${pad(m[3])}` : String(s); };
+const monthKey = (d, back) => { const x = new Date(d.getFullYear(), d.getMonth() - (back || 0), 1); return `${x.getFullYear()}/${pad(x.getMonth() + 1)}`; };
+const STOP = new Set(['今日', '自分', '本当', '正直', '最初', '一番', '気持', '必要', '大事', '場面', '今回', '前回', '次回', '午前', '午後',
+  '様子', '感じ', '結果', '相手', '職員', '利用者', '利用', '時間', '確認', '対応', '仕事', '時間帯', '大丈夫']);
+
+function openHist() {
+  show('s-hist');
+  if (hist) return renderHist();
+  $('histBody').innerHTML = '<p class="empty">読み込み中…</p>';
+  call({ action: 'history' }).then(r => {
+    if (!r || !r.ok) return fail(r);
+    hist = r.entries.map(e => Object.assign({}, e, { date: normDate(e.date) }));
+    renderHist();
+  }).catch(() => fail());
+}
+
+function periodOf(p) {
+  const now = new Date();
+  if (p === 'this') return { label: '今月', key: monthKey(now), cmpKey: monthKey(now, 1), cmpLabel: '先月' };
+  if (p === 'prev') return { label: '先月', key: monthKey(now, 1), cmpKey: monthKey(now, 2), cmpLabel: '先々月' };
+  return { label: 'これまで', key: '' };
+}
+const inP = (e, key) => !key || e.date.indexOf(key) === 0;
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const daysOf = list => new Set(list.map(e => e.date)).size;
+
+function topWords(list, n) {
+  const cnt = {};
+  list.forEach(e => {
+    const seen = new Set(((e.event || '') + ' ' + (e.thought || '') + ' ' + (e.lesson || '')).match(/[一-龥々〆ヵヶ]{2,}|[ァ-ヴー]{3,}/g) || []);
+    seen.forEach(w => { if (!STOP.has(w)) cnt[w] = (cnt[w] || 0) + 1; });
+  });
+  return Object.entries(cnt).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+function topValues(list) {
+  const cnt = {};
+  list.forEach(e => (e.values || []).forEach(v => { if (v) cnt[v] = (cnt[v] || 0) + 1; }));
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+}
+
+function renderHist() {
+  document.querySelectorAll('#histTabs button').forEach(b => b.classList.toggle('on', b.dataset.p === histPeriod));
+  const P = periodOf(histPeriod);
+  const list = hist.filter(e => inP(e, P.key));
+  if (!list.length) {
+    $('histBody').innerHTML = `<p class="empty">${P.label}の記録はまだありません。<br>1日ずつ、たまっていきます🌱</p>`;
+    return;
+  }
+  const cmp = P.cmpKey ? hist.filter(e => inP(e, P.cmpKey)) : [];
+  const feels = list.filter(e => e.feel).map(e => e.feel);
+  const lessons = list.filter(e => (e.lesson || '').trim());
+  const fAvg = avg(feels);
+  const words = topWords(list, 8), vals = topValues(list);
+
+  // ふりかえりのひとこと（ルールで作る）
+  const notes = [];
+  if (cmp.length) {
+    const d = daysOf(list) - daysOf(cmp);
+    notes.push(d > 0 ? `${P.cmpLabel}より <b>${d}日多く</b> 書いています` : d < 0 ? `${P.cmpLabel}は ${daysOf(cmp)}日${histPeriod === 'this' ? '。今月はここまで ' + daysOf(list) + '日です' : '。書けない日があっても大丈夫です'}` : `${P.cmpLabel}と同じペースで書けています`);
+    const cf = avg(cmp.filter(e => e.feel).map(e => e.feel));
+    if (feels.length && cf && Math.abs(fAvg - cf) >= 0.3) notes.push(`手応えの平均が${P.cmpLabel}より <b>${fAvg > cf ? '上がって' : '下がって'}</b> います（${cf.toFixed(1)} → ${fAvg.toFixed(1)}）`);
+  }
+  if (list.length >= 3) notes.push(lessons.length
+    ? `${list.length}回のうち <b>${lessons.length}回</b>、教訓まで言葉にできています`
+    : '③「言えそうなこと」はまだ0回。1つでも言えたら、それが教訓の種です');
+  if (words.length) notes.push(`「<b>${esc(words[0][0])}</b>」が ${words[0][1]}回 出てきます。いま気になっているテーマかもしれません`);
+  if (vals.length) notes.push(`いちばん多いバリューは「<b>${esc(vals[0][0])}</b>」（${vals[0][1]}回）`);
+
+  let h = `
+    <div class="tiles">
+      <div class="tile"><b>${daysOf(list)}<small>日</small></b><span>書いた日</span></div>
+      <div class="tile"><b>${lessons.length}<small>回</small></b><span>教訓まで言えた</span></div>
+      <div class="tile"><b>${feels.length ? FACES[Math.round(fAvg) - 1][0] : '—'}${feels.length ? '<small> ' + fAvg.toFixed(1) + '</small>' : ''}</b><span>手応えの平均</span></div>
+    </div>
+    ${notes.length ? `<div class="insight">${notes.map(n => '<p>・' + n + '</p>').join('')}</div>` : ''}`;
+
+  if (P.key) h += `<div class="card"><div class="sec">書いた日</div>${calendarHtml(P.key, list)}</div>`;
+  else h += `<div class="card"><div class="sec">月ごとの書いた日数</div>${monthBarsHtml()}</div>`;
+
+  if (feels.length >= 2) h += `<div class="card"><div class="sec">手応えの流れ</div><div class="chartwrap" id="feelChart"></div>
+    <div class="chartnote" id="feelNote">点をさわると、その日の出来事が出ます</div></div>`;
+
+  if (vals.length) {
+    const mx = vals[0][1];
+    h += `<div class="card"><div class="sec">関係したバリュー</div><div class="bars">${vals.map(([v, c]) =>
+      `<div class="b"><span class="n">${esc(v)}</span><span class="bar" style="width:${Math.max(4, c / mx * 60)}%"></span><span class="c">${c}回</span></div>`).join('')}</div></div>`;
+  }
+  if (words.length) h += `<div class="card"><div class="sec">よく出てくることば</div><div class="chips words">${words.map(([w, c]) =>
+    `<span class="chip">${esc(w)}<small>${c}</small></span>`).join('')}</div><p class="example">2回以上出てきたことば（自動で数えています）</p></div>`;
+
+  if (lessons.length) h += `<div class="card lessons"><div class="sec">🌱 教訓コレクション（${lessons.length}）</div>${lessons.slice().reverse().map(e =>
+    `<div class="li" data-at="${esc(e.at)}">「${esc(e.lesson)}」<small>${esc(e.date.slice(5))}　${esc((e.event || '').slice(0, 30))}…</small></div>`).join('')}</div>`;
+
+  h += `<button class="btn ghost" id="aiBtn" style="margin:14px 0 4px">🤖 AIでじっくりふりかえる（コピー）</button>
+    <p class="example center">${P.label}の記録と質問文をまとめてコピーします。ChatGPTやClaudeなどに貼り付けてください</p>
+    <div class="sec" style="margin-top:18px">記録（${list.length}件・新しい順）</div>
+    ${list.slice().reverse().map(e => `
+      <div class="card entry" data-at="${esc(e.at)}">
+        <div class="eh"><span>${esc(e.date.slice(5))}</span><span>${e.feel ? FACES[e.feel - 1][0] : ''}</span></div>
+        <div class="ev">${esc(e.event)}</div>
+        <div class="more">
+          ${e.thought ? `<div><b>② どう考えた</b>${esc(e.thought)}</div>` : ''}
+          ${e.lesson ? `<div><b>③ 言えそうなこと</b>${esc(e.lesson)}</div>` : ''}
+          ${(e.values || []).length ? `<div><b>バリュー</b>${esc(e.values.join('・'))}</div>` : ''}
+          ${e.share ? `<div><b>伝えたいこと</b>${esc(e.share)}</div>` : ''}
+        </div>
+      </div>`).join('')}`;
+  $('histBody').innerHTML = h;
+
+  if (feels.length >= 2) drawFeel(list, P.key);
+  $('histBody').querySelectorAll('.entry').forEach(c => c.onclick = () => c.classList.toggle('open'));
+  $('histBody').querySelectorAll('.li').forEach(l => l.onclick = () => {
+    const c = [...$('histBody').querySelectorAll('.entry')].find(x => x.dataset.at === l.dataset.at);
+    if (!c) return;
+    c.classList.add('open'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+    c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('aiBtn').onclick = () => copyText(aiPrompt(list, P.label), 'コピーしました。AIのチャットに貼り付けてください');
+}
+
+function calendarHtml(key, list) {
+  const [y, m] = key.split('/').map(Number);
+  const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
+  const written = new Set(list.map(e => +e.date.slice(8)));
+  const now = new Date(), isThis = now.getFullYear() === y && now.getMonth() + 1 === m;
+  let h = '<div class="cal">' + ['日', '月', '火', '水', '木', '金', '土'].map(d => `<div class="h">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let d = 1; d <= days; d++) h += `<div class="d ${written.has(d) ? 'w' : ''} ${isThis && d === now.getDate() ? 't' : ''}">${d}</div>`;
+  return h + '</div>';
+}
+function monthBarsHtml() {
+  const now = new Date(), rows = [];
+  for (let i = 11; i >= 0; i--) { const k = monthKey(now, i); const n = daysOf(hist.filter(e => inP(e, k))); if (n || rows.length) rows.push([k, n]); }
+  const mx = Math.max(1, ...rows.map(r => r[1]));
+  return `<div class="bars">${rows.map(([k, n]) => `<div class="b"><span class="n">${+k.slice(5)}月</span><span class="bar" style="width:${Math.max(n ? 4 : 0, n / mx * 60)}%"></span><span class="c">${n}日</span></div>`).join('')}</div>`;
+}
+
+// 手応え（1〜5）を日ごとの平均で線にする。1本だけなので凡例なし
+function drawFeel(list, key) {
+  const byDay = {};
+  list.filter(e => e.feel).forEach(e => (byDay[e.date] = byDay[e.date] || []).push(e));
+  const days = Object.keys(byDay).sort();
+  const pts = days.map((d, i) => ({ d, v: avg(byDay[d].map(e => e.feel)), e: byDay[d][byDay[d].length - 1], i }));
+  const W = 340, H = 170, L = 34, R = 10, T = 10, B = 26;
+  let xOf;
+  if (key) { const [y, m] = key.split('/').map(Number); const n = new Date(y, m, 0).getDate(); xOf = p => L + (W - L - R) * (+p.d.slice(8) - 1) / (n - 1); }
+  else xOf = p => L + (W - L - R) * (pts.length === 1 ? .5 : p.i / (pts.length - 1));
+  const yOf = v => T + (H - T - B) * (5 - v) / 4;
+  pts.forEach(p => { p.x = xOf(p); p.y = yOf(p.v); });
+  const grid = [1, 3, 5].map(v => `<line x1="${L}" x2="${W - R}" y1="${yOf(v)}" y2="${yOf(v)}" stroke="#EADBC8" stroke-width="1"/>
+    <text x="${L - 8}" y="${yOf(v) + 6}" font-size="16" text-anchor="end">${FACES[v - 1][0]}</text>`).join('');
+  const xl = key ? [1, 10, 20].map(d => `<text x="${xOf({ d: key + '/' + pad(d) })}" y="${H - 6}" font-size="11" fill="#8A8A8A" text-anchor="middle">${d}日</text>`).join('')
+    : `<text x="${L}" y="${H - 6}" font-size="11" fill="#8A8A8A">${pts[0].d.slice(2)}</text><text x="${W - R}" y="${H - 6}" font-size="11" fill="#8A8A8A" text-anchor="end">${pts[pts.length - 1].d.slice(2)}</text>`;
+  $('feelChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="手応えの流れ（1〜5）">${grid}${xl}
+    <line id="fx" y1="${T}" y2="${H - B}" stroke="#1F3864" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
+    <polyline points="${pts.map(p => p.x + ',' + p.y).join(' ')}" fill="none" stroke="#C55A11" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#C55A11" stroke="#fff" stroke-width="2"/>`).join('')}
+    <circle id="fdot" r="7" fill="none" stroke="#1F3864" stroke-width="2" visibility="hidden"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="fhit"/></svg>`;
+  const svg = $('feelChart').querySelector('svg');
+  const pick = ev => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
+    const p = pts.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
+    $('fx').setAttribute('x1', p.x); $('fx').setAttribute('x2', p.x); $('fx').setAttribute('visibility', 'visible');
+    $('fdot').setAttribute('cx', p.x); $('fdot').setAttribute('cy', p.y); $('fdot').setAttribute('visibility', 'visible');
+    $('feelNote').innerHTML = `<b>${esc(p.d.slice(5))}　${FACES[Math.round(p.v) - 1].join(' ')}</b>　${esc((p.e.event || '').slice(0, 40))}`;
+  };
+  svg.addEventListener('pointermove', pick); svg.addEventListener('pointerdown', pick);
+}
+
+function aiPrompt(list, label) {
+  const body = list.map(e => [
+    `■ ${e.date}${e.feel ? '　手応え ' + e.feel + '/5' : ''}${(e.values || []).length ? '　バリュー：' + e.values.join('・') : ''}`,
+    `① 心に残ったこと：${e.event || ''}`, `② どう考えた：${e.thought || ''}`, e.lesson ? `③ 言えそうなこと：${e.lesson}` : ''
+  ].filter(Boolean).join('\n')).join('\n\n');
+  return `以下は、私が毎日つけている「気づき日報」の${label}の記録です。チームの管理者としてのふりかえりの相棒になって、次の4つを教えてください。
+評価したり責めたりせず、私の言葉をなるべく引用しながら答えてください。
+
+1. 何度も出てくるテーマや、私の考え方・判断のクセ
+2. 「〜のときは、〜を見る／大事にする」の形で言えそうな教訓（3つまで）
+3. 手応えが高い日・低い日に共通していそうなこと
+4. 来月、意識するとよさそうなこと（一言で）
+
+---
+${body}`;
+}
+function copyText(text, msg) {
+  const fallback = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast(msg); } catch (e) { toast('コピーできませんでした'); } t.remove(); };
+  navigator.clipboard ? navigator.clipboard.writeText(text).then(() => toast(msg)).catch(fallback) : fallback();
+}
+
 /* ===== イベント ===== */
+$('histBtn1').onclick = openHist;
+$('histBtn2').onclick = () => { hist = null; openHist(); };
+$('histBack').onclick = () => show('s-start');
+document.querySelectorAll('#histTabs button').forEach(b => b.onclick = () => { histPeriod = b.dataset.p; renderHist(); });
 $('focusEdit').onclick = () => openFocus();
 $('focusAskBtn').onclick = () => openFocus();
 $('adminBtn').onclick = openAdmin;
@@ -660,11 +910,14 @@ function send() {
   const body = { u: token, event: st.event, thought: st.thought, lesson: st.lesson, share: st.share, feel: st.feel, values: st.values, mode: st.usedVoice ? 'voice' : 'text' };
   callSave(body).then(r => {
     if (!r || !r.ok) throw new Error((r && r.error) || 'error');
-    localStorage.removeItem(draftKey());
+    localStorage.removeItem(draftKey()); hist = null;
     $('doneMsg').textContent = `今月 ${r.monthCount} 日目の記録です`;
     $('doneQuote').innerHTML = st.lesson
       ? `<div class="label">今日の言葉</div>「${esc(st.lesson)}」`
       : '<div class="label">ひとこと</div>書けない日があっても大丈夫。続けて、月に1回読み返すことがいちばん大事です';
+    $('monthPill').textContent = `今月 ${r.monthCount}日 書きました`;
+    st = { step: 0, event: '', thought: '', lesson: '', share: '', feel: 0, values: [], usedVoice: false };
+    $('startBtn').textContent = '🎤 話してはじめる'; $('startBtn').onclick = () => { st.step = 0; render(); };
     show('s-done');
   }).catch(() => {
     toast('送れませんでした。電波のよいところで、もう一度「送る」を押してください');
