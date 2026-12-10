@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#F28C28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="気づき日報">
+<title>気づき日報</title>
+<style>
+  :root {
+    --sun: #F28C28; --sun-d: #C55A11; --sun-l: #FFF1E3; --cream: #FFFAF3;
+    --ink: #333; --mute: #8A8A8A; --line: #EADBC8; --navy: #1F3864;
+    --green: #2E8B57; --red: #D9534F; --r: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--cream); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; font-size: 17px; line-height: 1.6; }
+  .app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding: 16px 18px 120px; }
+  .screen { display: none; animation: fade .25s ease; }
+  .screen.on { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 24px; margin: 6px 0 2px; }
+  h2 { font-size: 22px; margin: 4px 0 2px; line-height: 1.4; }
+  .sub { color: var(--mute); font-size: 15px; margin: 0 0 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 12px 0; }
+  .card .label { font-size: 13px; color: var(--sun-d); font-weight: 700; margin-bottom: 4px; }
+  .pill { display: inline-block; background: var(--sun-l); color: var(--sun-d); border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
+  .sunbox { text-align: center; margin: 18px 0 6px; }
+  .sunbox .sun { font-size: 56px; line-height: 1; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 99px; padding: 17px; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .btn.main { background: var(--sun); color: #fff; box-shadow: 0 6px 16px rgba(242,140,40,.35); }
+  .btn.main:disabled { background: #E5C9A8; box-shadow: none; }
+  .btn.ghost { background: transparent; color: var(--sun-d); border: 2px solid var(--sun); }
+  .btn.text { background: none; color: var(--mute); font-size: 15px; font-weight: 400; padding: 10px; }
+  .progress { display: flex; gap: 6px; margin: 4px 0 14px; }
+  .progress i { flex: 1; height: 6px; border-radius: 6px; background: var(--line); }
+  .progress i.done { background: var(--sun); }
+  .stepno { font-size: 13px; color: var(--sun-d); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+  .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 8px 14px; font-size: 15px; cursor: pointer; }
+  .chip.on { background: var(--sun); color: #fff; border-color: var(--sun); }
+  .hintlabel { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .micwrap { display: flex; flex-direction: column; align-items: center; margin: 16px 0 10px; }
+  .mic { width: 104px; height: 104px; border-radius: 50%; border: 0; background: var(--sun); color: #fff; font-size: 44px;
+    box-shadow: 0 8px 20px rgba(242,140,40,.4); cursor: pointer; position: relative; }
+  .mic.live { background: var(--red); box-shadow: 0 0 0 0 rgba(217,83,79,.6); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(217,83,79,.55); } 70% { box-shadow: 0 0 0 22px rgba(217,83,79,0); } 100% { box-shadow: 0 0 0 0 rgba(217,83,79,0); } }
+  .micmsg { margin-top: 10px; font-size: 15px; color: var(--mute); text-align: center; min-height: 1.6em; }
+  textarea { width: 100%; min-height: 130px; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px;
+    font-size: 17px; font-family: inherit; line-height: 1.6; background: #fff; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--sun); }
+  .tip { background: #F4F8FC; border-left: 4px solid var(--navy); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 10px 0; }
+  .example { font-size: 14px; color: var(--mute); margin: 4px 0 0; }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,250,243,.96); border-top: 1px solid var(--line);
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
+  .nav .in { max-width: 520px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+  .nav .back { flex: 0 0 auto; width: auto; padding: 14px 16px; }
+  .nav .main { flex: 1; }
+  .faces { display: flex; justify-content: space-between; margin: 10px 0 18px; }
+  .face { flex: 1; margin: 0 3px; border: 2px solid var(--line); background: #fff; border-radius: 16px; padding: 10px 0 6px; text-align: center; cursor: pointer; }
+  .face b { display: block; font-size: 30px; line-height: 1.2; }
+  .face span { font-size: 12px; color: var(--mute); }
+  .face.on { border-color: var(--sun); background: var(--sun-l); }
+  .sumitem { border-bottom: 1px dashed var(--line); padding: 10px 0; }
+  .sumitem:last-child { border-bottom: 0; }
+  .sumitem .k { font-size: 13px; color: var(--sun-d); font-weight: 700; display: flex; justify-content: space-between; }
+  .sumitem .k a { color: var(--mute); font-weight: 400; text-decoration: underline; cursor: pointer; }
+  .sumitem .v { white-space: pre-wrap; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto; transform: translateY(105%); transition: transform .25s ease, visibility .25s; z-index: 11; visibility: hidden; }
+  .sheet.on { transform: none; visibility: visible; }
+  .sheet .q { font-size: 21px; font-weight: 700; margin: 10px 0 16px; line-height: 1.5; min-height: 3em; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 .btn { flex: 1; }
+  .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px;
+    font-size: 14px; opacity: 0; transition: opacity .2s; z-index: 20; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .center { text-align: center; }
+  .demo { background: #FFF2CC; color: #7F6000; font-size: 12px; text-align: center; padding: 4px; border-radius: 8px; margin-bottom: 8px; display: none; }
+  .kbd { display: none; }
+  .sheet { max-height: 88vh; overflow-y: auto; }
+  .card .edit { float: right; font-size: 13px; color: var(--mute); text-decoration: underline; cursor: pointer; font-weight: 400; }
+  .focusask { background: var(--sun-l); border: 1.5px dashed var(--sun); }
+  .focusask .btn { margin-top: 10px; padding: 12px; font-size: 16px; }
+  .field { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 17px; font-family: inherit; background: #fff; }
+  .field:focus { outline: none; border-color: var(--sun); }
+  .minimic { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--sun-l); color: var(--sun-d); border-radius: 99px;
+    padding: 8px 14px; font-size: 15px; font-weight: 700; cursor: pointer; margin: 8px 0; }
+  .minimic.live { background: var(--red); color: #fff; }
+  .check { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 16px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--sun); }
+  .member .mhead { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+  .badge { font-size: 12px; border-radius: 99px; padding: 2px 9px; background: #E8EEF7; color: var(--navy); font-weight: 700; }
+  .badge.off { background: #EEE; color: #888; }
+  .member.off { opacity: .6; }
+  .member .mmeta { font-size: 14px; color: var(--mute); margin: 2px 0 6px; }
+  .member .mfocus { font-size: 15px; margin-bottom: 10px; }
+  .member .mfocus.none { color: var(--mute); }
+  .mbtns { display: flex; gap: 8px; }
+  .mbtns button { flex: 1; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 9px 4px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .mbtns button.more { flex: 0 0 48px; }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 15px 4px; font-size: 17px; cursor: pointer; color: var(--ink); }
+  .menu button:disabled { color: #BBB; }
+  .menu small { display: block; color: var(--mute); font-size: 13px; }
+  .urlbox { font-size: 14px; background: #F7F3EE; }
+  .warn { font-size: 13px; color: var(--sun-d); margin: 8px 0 12px; }
+  .admin-link { margin-top: 18px; }
+  .nosr .kbd { display: block; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="demo" id="demoBar">デモモード：この端末の中にだけ保存されます</div>
+
+  <!-- 読み込み中 -->
+  <section class="screen on" id="s-loading"><div class="sunbox"><div class="sun">☀️</div><p class="sub">読み込み中…</p></div></section>
+
+  <!-- 合言葉なし -->
+  <section class="screen" id="s-notoken">
+    <div class="sunbox"><div class="sun">🔑</div></div>
+    <h2 class="center">配られたURLから開いてください</h2>
+    <p class="sub center">一人ずつ専用のURLがあります。<br>わからないときは管理人に聞いてください。</p>
+  </section>
+
+  <!-- はじめ -->
+  <section class="screen" id="s-start">
+    <div class="sunbox"><div class="sun">☀️</div></div>
+    <h1 class="center" id="hello">おつかれさまです</h1>
+    <p class="sub center" id="today"></p>
+    <div class="center"><span class="pill" id="monthPill">今月 0日目</span></div>
+    <div class="card" id="focusCard" style="display:none"><div class="label">今月、意識すること<a class="edit" id="focusEdit">変える</a></div><div id="focusText"></div></div>
+    <div class="card focusask" id="focusAsk" style="display:none">
+      <div class="label">今月、意識することを決めませんか？</div>
+      <div id="focusAskText">一言決めておくと、毎日の気づきが見つけやすくなります</div>
+      <button class="btn ghost" id="focusAskBtn">🎯 決める（30秒）</button>
+    </div>
+    <div class="card" id="lastCard" style="display:none"><div class="label">前回のあなた（<span id="lastDate"></span>）</div><div id="lastText"></div></div>
+    <div class="card">
+      <div class="label">話すのは3つだけ・3分くらい</div>
+      ① 今日いちばん心に残ったこと<br>② そのとき、どう考えた？<br>③ そこから言えそうなこと（なくてもOK）
+    </div>
+    <button class="btn main" id="startBtn">🎤 話してはじめる</button>
+    <p class="example center" style="margin-top:10px">きれいに話さなくて大丈夫。言いよどみも、そのままでOK</p>
+    <button class="btn text admin-link" id="adminBtn" style="display:none">👥 メンバーと設定（管理者）</button>
+  </section>
+
+  <!-- 管理者：メンバーと設定 -->
+  <section class="screen" id="s-admin">
+    <button class="btn text" id="adminBack" style="width:auto;padding:6px 0">← 日報にもどる</button>
+    <h2>メンバーと設定</h2>
+    <p class="sub">メンバーの追加、専用URLの送付、今月意識することの設定ができます</p>
+    <button class="btn main" id="addBtn">＋ メンバーを追加</button>
+    <div id="memberList"><p class="sub center" style="margin-top:20px">読み込み中…</p></div>
+    <div class="tip">やめた人は「停止」にします。これまでの日報は残り、URLだけ使えなくなります。</div>
+  </section>
+
+  <!-- 話すステップ（共通） -->
+  <section class="screen" id="s-step">
+    <div class="progress" id="progress"></div>
+    <div class="stepno" id="stepNo"></div>
+    <h2 id="stepTitle"></h2>
+    <p class="sub" id="stepSub"></p>
+    <div class="hintlabel">話しはじめのことば（タップすると、続きから話せます）</div>
+    <div class="chips" id="starters"></div>
+    <div class="micwrap">
+      <button class="mic" id="micBtn" aria-label="話す">🎤</button>
+      <div class="micmsg" id="micMsg">タップして話す</div>
+    </div>
+    <textarea id="answer" placeholder="ここに文字になります。直したいところは、さわって直せます"></textarea>
+    <div class="tip kbd">この画面ではボタンでの音声入力が使えないため、<b>キーボードのマイク🎤</b>を押して話してください。</div>
+    <div class="tip" id="stepTip" style="display:none"></div>
+    <p class="example" id="stepExample"></p>
+    <button class="btn text" id="stuckBtn">🤔 何を話そうか迷ったら</button>
+  </section>
+
+  <!-- 手応え・バリュー -->
+  <section class="screen" id="s-feel">
+    <div class="progress" id="progress2"></div>
+    <div class="stepno">あと少し</div>
+    <h2>今日の手応えは？</h2>
+    <p class="sub">直感で1つ。年末に「1年のグラフ」になります</p>
+    <div class="faces" id="faces"></div>
+    <h2 style="font-size:19px">関係しそうなバリューは？</h2>
+    <p class="sub">いくつでも。なければ飛ばしてOK</p>
+    <div class="chips" id="values"></div>
+  </section>
+
+  <!-- 確認 -->
+  <section class="screen" id="s-confirm">
+    <div class="progress" id="progress3"></div>
+    <div class="stepno">さいごに確認</div>
+    <h2>これで送りますか？</h2>
+    <p class="sub">利用者さん・ご家族のお名前が入っていたら、「Aさん」などに直してください</p>
+    <div class="card" id="summary"></div>
+  </section>
+
+  <!-- 完了 -->
+  <section class="screen" id="s-done">
+    <div class="sunbox"><div class="sun">🌱</div></div>
+    <h1 class="center">送りました。おつかれさま！</h1>
+    <p class="sub center" id="doneMsg"></p>
+    <div class="card center" id="doneQuote"></div>
+    <button class="btn ghost" id="againBtn">もう1つ話す</button>
+  </section>
+</div>
+
+<!-- ナビ -->
+<div class="nav" id="nav" style="display:none">
+  <div class="in">
+    <button class="btn text back" id="backBtn">← 戻る</button>
+    <button class="btn main" id="nextBtn">次へ</button>
+  </div>
+</div>
+
+<!-- 迷ったときのシート -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="stepno">こんな問いから話してみる？</div>
+  <div class="q" id="sheetQ"></div>
+  <div class="row2">
+    <button class="btn ghost" id="shuffleBtn">ほかの問い</button>
+    <button class="btn main" id="useQBtn">🎤 これで話す</button>
+  </div>
+</div>
+<!-- 入力・メニュー用のシート -->
+<div class="sheet-bg" id="esheetBg"></div>
+<div class="sheet" id="esheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 設定 =====
+ * API_URL：GASを「ウェブアプリ」としてデプロイしたURL（…/exec）。
+ * この画面をGitHub Pagesなどに置くときだけ入れる。GASから直接開くときは空のままでOK。 */
+const API_URL = '';
+const INJECTED_TOKEN = '<?= token ?>';
+
+/* ===== 質問の設計 ===== */
+const STEPS = [
+  { key: 'event', title: '今日いちばん心に残ったことは？', sub: '何があった？ あったことを、そのまま話してください', required: true,
+    starters: ['今日ヒヤッとしたのは、', 'うれしかったのは、', '迷ったのは、', 'いつもと違ったのは、', '助けられたのは、', '気になっているのは、'],
+    stuck: ['朝の申し送りで、引っかかったことは？', '午前中、いちばん手を止めて考えた場面は？', 'お昼どき、利用者さんの様子で気づいたことは？',
+            '午後、だれかと話していて印象に残った一言は？', '夕方・送迎のとき、ふと思ったことは？', '今日「ありがとう」と言った・言われた場面は？',
+            '「前の自分ならスルーしていたな」と思ったことは？', '施設長・事務長とのやりとりで残っていることは？'],
+    example: '例）午後、入浴を断られたAさんに、時間をおいて別の職員が声をかけたら入ってくれた' },
+  { key: 'thought', title: 'そのとき、どう考えた？', sub: '迷ったこと・判断したこと・本音。正解でなくて大丈夫', required: true,
+    starters: ['最初に思ったのは、', '迷ったのは、', '〜と判断したのは、', '本当はこうしたかった。', '正直、', '自分なら、'],
+    stuck: ['その瞬間、頭に浮かんだ言葉は？', '「どうしよう」と思った？ それとも「いける」と思った？', 'ほかの選び方もあった？ なぜそれにした？',
+            'そのとき、気持ちはどうだった？（焦った・ほっとした・モヤっとした）', '相手は、どう感じていたと思う？', '施設長なら、どう見たと思う？'],
+    example: '例）断られて正直あせった。時間を変えるより、自分の声かけが急すぎたのかもと思った' },
+  { key: 'lesson', title: 'そこから言えそうなことは？', sub: '教訓（仮）。思いつかなければ、とばしてOK', required: false,
+    tip: '「次は〜する」はその場の対処（問題解決）。<b>「〜のときは、〜を見る／大事にする」</b>まで言えたら教訓です',
+    starters: ['似た場面が来たら、', '大事なのは、', '〜のときは、', '前の自分なら、', 'つまり、'],
+    stuck: ['ほかの利用者さん・ほかの場面でも、同じことが言えそう？', 'それを、新人さんに一言で伝えるなら？', 'この出来事を生んだ「自分のクセ」は何だろう？',
+            '1か月後の自分に残しておきたい一言は？'],
+    example: '例）断られたときは、時間・体調・伝え方のどれが合っていなかったかを先に確かめる' },
+  { type: 'feel' },
+  { key: 'share', title: '施設長・チームに伝えたいことは？', sub: '「ここまでやっておきました」「相談したいです」など。なければ、とばしてOK', required: false,
+    starters: ['ここまでやっておきました。', '相談したいのは、', '共有しておきたいのは、', '助かったのは、'],
+    stuck: ['今日、先回りしてやっておいたことは？', '明日だれかに引き継ぎたいことは？', 'お礼を伝えたい人はいる？'],
+    example: '例）来週のオレンジカフェの案内文を下書きしておきました。確認お願いします' }
+];
+const VALUES = ['想いやり', '感謝', '協力', '迅速', '挑戦', '安心', '付加価値'];
+const FACES = [['😣', 'しんどい'], ['😕', 'いまいち'], ['🙂', 'ふつう'], ['😊', 'よかった'], ['😄', 'とても']];
+
+/* ===== 状態 ===== */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let token = params.get('u') || (INJECTED_TOKEN.indexOf('<?') === 0 ? '' : INJECTED_TOKEN) || localStorage.getItem('kn_token') || '';
+const MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'gas' : (API_URL ? 'api' : 'demo');
+const todayKey = new Date().toLocaleDateString('ja-JP');
+let st = { step: 0, event: '', thought: '', lesson: '', share: '', feel: 0, values: [], usedVoice: false };
+let me = null;
+
+/* ===== サーバーとのやりとり ===== */
+function call(body) {
+  body = Object.assign({ u: token }, body);
+  if (MODE === 'gas') return new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng).api(body));
+  if (MODE === 'api') return fetch(API_URL, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+  return Promise.resolve(demoApi(body));
+}
+const callMe = () => call({ action: 'me' });
+const callSave = body => call(Object.assign({ action: 'save' }, body));
+
+/* デモモード：サーバーと同じ動きを、この端末の中だけで再現する */
+function demoApi(b) {
+  const month = (() => { const d = new Date(); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0'); })();
+  const load = (k, d) => JSON.parse(localStorage.getItem(k) || 'null') || d;
+  const ms = load('kn_demo_members', [{ name: 'デモ', t: 'demo', focus: '迷ったことを、迷ったまま言葉にする', focusMonth: month, active: true, admin: true }]);
+  const log = load('kn_demo', []);
+  const saveMs = () => localStorage.setItem('kn_demo_members', JSON.stringify(ms));
+  const me = ms.find(m => m.t === b.u && m.active);
+  if (!me) return { ok: false, error: 'unknown_token' };
+  const mine = log.filter(x => (x.name || 'デモ') === me.name);
+  const days = arr => new Set(arr.filter(x => x.month === month || !x.month).map(x => x.date)).size;
+  const cur = m => !!m.focus && m.focusMonth === month;
+  const nt = () => Math.random().toString(36).slice(2, 14).padEnd(12, '0');
+  switch (b.action) {
+    case 'me': { const last = mine[mine.length - 1];
+      return { ok: true, name: me.name, admin: me.admin, focus: me.focus, focusCurrent: cur(me), thisMonth: month, monthCount: days(mine),
+        last: last ? { date: last.date, event: last.event, lesson: last.lesson } : null, appUrl: '' }; }
+    case 'save': log.push(Object.assign({ date: todayKey, month: month, name: me.name }, b)); localStorage.setItem('kn_demo', JSON.stringify(log));
+      return { ok: true, monthCount: days(log.filter(x => (x.name || 'デモ') === me.name)) };
+    case 'focus': me.focus = String(b.text || '').trim(); me.focusMonth = me.focus ? month : ''; saveMs(); return { ok: true, focus: me.focus };
+  }
+  if (!me.admin) return { ok: false, error: 'not_admin' };
+  const target = ms.find(m => m.t === b.t);
+  switch (b.action) {
+    case 'admin.list': return { ok: true, appUrl: '', members: ms.map(m => { const l = log.filter(x => (x.name || 'デモ') === m.name);
+      return Object.assign({}, m, { focusCurrent: cur(m), monthCount: days(l), last: l.length ? l[l.length - 1].date : '' }); }) };
+    case 'admin.add': { const n = String(b.name || '').trim(); if (!n) return { ok: false, error: 'empty' };
+      if (ms.some(m => m.name === n)) return { ok: false, error: 'duplicate' };
+      const m = { name: n, t: nt(), focus: '', focusMonth: '', active: true, admin: !!b.admin }; ms.push(m); saveMs(); return { ok: true, name: n, t: m.t }; }
+    case 'admin.update': if (!target) return { ok: false, error: 'not_found' };
+      if (target === me && (b.active === false || b.admin === false)) return { ok: false, error: 'self' };
+      if (typeof b.active === 'boolean') target.active = b.active;
+      if (typeof b.admin === 'boolean') target.admin = b.admin;
+      if (typeof b.focus === 'string') { target.focus = b.focus.trim(); target.focusMonth = target.focus ? month : ''; }
+      saveMs(); return { ok: true };
+    case 'admin.reissue': if (!target) return { ok: false, error: 'not_found' }; target.t = nt(); saveMs(); return { ok: true, name: target.name, t: target.t };
+  }
+  return { ok: false, error: 'unknown_action' };
+}
+
+/* ===== 下書きの自動保存 ===== */
+const draftKey = () => 'kn_draft_' + token + '_' + todayKey;
+function saveDraft() { localStorage.setItem(draftKey(), JSON.stringify(st)); }
+function loadDraft() { try { const d = JSON.parse(localStorage.getItem(draftKey())); if (d) st = Object.assign(st, d); } catch (e) {} }
+
+/* ===== 画面切り替え ===== */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $('nav').style.display = ['s-step', 's-feel', 's-confirm'].includes(id) ? 'block' : 'none';
+  window.scrollTo(0, 0);
+}
+function progress(el) {
+  const n = STEPS.length + 1;
+  el.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i <= st.step ? 'done' : ''}"></i>`).join('');
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); }
+
+function render() {
+  stopListen();
+  saveDraft();
+  $('backBtn').style.visibility = st.step === 0 ? 'hidden' : 'visible';
+  if (st.step >= STEPS.length) return renderConfirm();
+  const s = STEPS[st.step];
+  if (s.type === 'feel') return renderFeel();
+  show('s-step');
+  progress($('progress'));
+  const q = STEPS.filter(x => x.key).indexOf(s) + 1;
+  $('stepNo').textContent = `質問 ${q} / 4` + (s.required ? '' : '　（とばしてもOK）');
+  $('stepTitle').textContent = s.title;
+  $('stepSub').textContent = s.sub;
+  $('stepExample').textContent = s.example || '';
+  $('stepTip').style.display = s.tip ? 'block' : 'none';
+  $('stepTip').innerHTML = s.tip || '';
+  $('starters').innerHTML = '';
+  s.starters.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = t.replace(/[、。]$/, '');
+    b.onclick = () => { insertText(t); startListen(); };
+    $('starters').appendChild(b);
+  });
+  $('answer').value = st[s.key] || '';
+  updateNext();
+}
+function updateNext() {
+  const s = STEPS[st.step];
+  if (!s || s.type === 'feel') { $('nextBtn').textContent = '次へ'; $('nextBtn').disabled = false; return; }
+  const v = ($('answer').value || '').trim();
+  $('nextBtn').disabled = s.required && !v;
+  $('nextBtn').textContent = (!s.required && !v) ? 'とばす' : '次へ';
+}
+function insertText(t) {
+  const a = $('answer');
+  const cur = a.value.replace(/\s+$/, '');
+  a.value = cur ? cur + (/[。、！？]$/.test(cur) ? '' : '。') + t : t;
+  st[STEPS[st.step].key] = a.value; updateNext(); saveDraft();
+}
+
+function renderFeel() {
+  show('s-feel'); progress($('progress2'));
+  $('faces').innerHTML = '';
+  FACES.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'face' + (st.feel === i + 1 ? ' on' : '');
+    d.innerHTML = `<b>${f[0]}</b><span>${f[1]}</span>`;
+    d.onclick = () => { st.feel = i + 1; renderFeel(); };
+    $('faces').appendChild(d);
+  });
+  $('values').innerHTML = '';
+  VALUES.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (st.values.includes(v) ? ' on' : ''); b.textContent = v;
+    b.onclick = () => { st.values = st.values.includes(v) ? st.values.filter(x => x !== v) : st.values.concat(v); renderFeel(); };
+    $('values').appendChild(b);
+  });
+  $('nextBtn').disabled = false; $('nextBtn').textContent = '次へ';
+  saveDraft();
+}
+
+function renderConfirm() {
+  show('s-confirm'); progress($('progress3'));
+  const items = [
+    ['① 心に残ったこと', st.event, 0], ['② どう考えた', st.thought, 1], ['③ 言えそうなこと', st.lesson, 2],
+    ['手応え', st.feel ? FACES[st.feel - 1].join(' ') : '—', 3], ['バリュー', st.values.join('・') || '—', 3],
+    ['伝えたいこと', st.share, 4]
+  ];
+  $('summary').innerHTML = items.map(([k, v, i]) =>
+    `<div class="sumitem"><div class="k">${k}<a data-step="${i}">直す</a></div><div class="v">${esc(v || '—')}</div></div>`).join('');
+  $('summary').querySelectorAll('a').forEach(a => a.onclick = () => { st.step = +a.dataset.step; render(); });
+  $('nextBtn').textContent = '送る'; $('nextBtn').disabled = false;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+
+/* ===== 音声入力 ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let srUsable = !!SR, rec = null, listening = false, base = '';
+if (!srUsable) document.body.classList.add('nosr');
+
+let micOpt = null;
+const mainMic = () => ({ el: $('answer'), btn: $('micBtn'), msg: $('micMsg'),
+  change: v => { st[STEPS[st.step].key] = v; st.usedVoice = true; updateNext(); } });
+
+// opt: { el: 文字を入れる欄, btn: マイクボタン, msg: 案内文（任意）, change: 文字が変わったとき（任意） }
+function startListen(opt) {
+  if (listening) return;
+  opt = opt || mainMic();
+  micOpt = opt;
+  if (!srUsable) { opt.el.focus(); if (opt.msg) opt.msg.textContent = 'キーボードのマイク🎤で話してください'; else toast('キーボードのマイク🎤で話してください'); return; }
+  rec = new SR(); rec.lang = 'ja-JP'; rec.interimResults = true; rec.continuous = true;
+  base = opt.el.value;
+  rec.onresult = e => {
+    let fin = '', mid = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      e.results[i].isFinal ? fin += t : mid += t;
+    }
+    opt.el.value = base + fin + mid;
+    if (opt.change) opt.change(opt.el.value);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      srUsable = false; document.body.classList.add('nosr');
+      toast('マイクが使えませんでした。キーボードのマイク🎤で話してください');
+    } else if (e.error === 'no-speech') {
+      toast('声が聞こえませんでした。もう一度どうぞ');
+    }
+  };
+  rec.onend = () => { listening = false; setMic(); saveDraft(); };
+  try { rec.start(); listening = true; setMic(); } catch (err) { listening = false; setMic(); }
+}
+function stopListen() { if (rec && listening) { try { rec.stop(); } catch (e) {} } listening = false; setMic(); }
+function setMic() {
+  const o = micOpt || mainMic();
+  o.btn.classList.toggle('live', listening);
+  if (o.btn === $('micBtn')) {
+    o.btn.textContent = listening ? '■' : '🎤';
+    if (srUsable) $('micMsg').textContent = listening ? '聞いています…　話し終わったらタップ' : ($('answer').value ? 'タップすると、続きを話せます' : 'タップして話す');
+  } else {
+    o.btn.textContent = listening ? '■ 止める' : '🎤 話して入れる';
+  }
+}
+
+/* ===== 迷ったとき ===== */
+let sheetIdx = 0;
+function openSheet() {
+  const s = STEPS[st.step]; sheetIdx = Math.floor(Math.random() * s.stuck.length);
+  $('sheetQ').textContent = s.stuck[sheetIdx];
+  $('sheetBg').style.display = 'block'; $('sheet').classList.add('on');
+}
+function closeSheet() { $('sheetBg').style.display = 'none'; $('sheet').classList.remove('on'); }
+
+/* ===== 入力・メニュー用のシート ===== */
+function openE(html) { stopListen(); $('esheet').innerHTML = html; $('esheetBg').style.display = 'block'; $('esheet').classList.add('on'); return $('esheet'); }
+function closeE() { stopListen(); micOpt = null; $('esheetBg').style.display = 'none'; $('esheet').classList.remove('on'); }
+$('esheetBg').onclick = closeE;
+const ERR = { duplicate: '同じ名前の人がすでにいます', empty: '名前を入れてください', self: '自分自身は停止・管理者解除できません',
+  not_admin: '管理者だけができる操作です', not_found: 'メンバーが見つかりませんでした' };
+const fail = r => toast(ERR[r && r.error] || 'うまくいきませんでした。もう一度お試しください');
+
+/* ===== 今月意識すること ===== */
+const FOCUS_IDEAS = ['迷ったことを、迷ったまま言葉にする', '「いつもと違う」に気づいたら書きとめる', 'ひとりで抱えず、早めに相談する',
+  '「ここまでやっておきました」を増やす', '利用者さんの「できること」を探す', '新しいメンバーの声を先に聞く'];
+
+// who: 省略＝自分。管理者がほかの人の分を決めるときは { name, t, focus }
+function openFocus(who) {
+  const self = !who;
+  const cur = self ? (me.focus || '') : (who.focus || '');
+  const lastMonth = self && me.focus && !me.focusCurrent ? me.focus : '';
+  const ideas = (lastMonth ? ['（先月の続き）' + lastMonth] : []).concat(FOCUS_IDEAS);
+  const sh = openE(`
+    <div class="stepno">今月、意識すること${self ? '' : '（' + esc(who.name) + 'さん）'}</div>
+    <h2>${self ? '今月は、何を意識してみる？' : esc(who.name) + 'さんに、今月意識してほしいことは？'}</h2>
+    <p class="sub">一言でOK。日報をはじめるたびに表示されます</p>
+    <div class="hintlabel">たとえば（タップで入ります）</div>
+    <div class="chips" id="fIdeas"></div>
+    <textarea id="fText" style="min-height:90px" maxlength="100" placeholder="例）迷ったことを、迷ったまま言葉にする">${esc(self && !me.focusCurrent ? '' : cur)}</textarea>
+    <button class="minimic" id="fMic">🎤 話して入れる</button>
+    <div class="row2" style="margin-top:8px">
+      <button class="btn ghost" id="fCancel">やめる</button>
+      <button class="btn main" id="fOk">決める</button>
+    </div>
+    ${cur ? '<button class="btn text" id="fClear">空にする</button>' : ''}`);
+  ideas.forEach(t => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = t;
+    b.onclick = () => { $('fText').value = t.replace('（先月の続き）', ''); };
+    $('fIdeas').appendChild(b);
+  });
+  $('fMic').onclick = () => listening ? stopListen() : startListen({ el: $('fText'), btn: $('fMic') });
+  $('fCancel').onclick = closeE;
+  const save = text => {
+    $('fOk').disabled = true;
+    (self ? call({ action: 'focus', text }) : call({ action: 'admin.update', t: who.t, focus: text })).then(r => {
+      if (!r || !r.ok) { $('fOk').disabled = false; return fail(r); }
+      closeE(); toast(text ? '今月意識することを決めました' : '空にしました');
+      if (self) { me.focus = text; me.focusCurrent = !!text; renderFocus(); } else loadAdmin();
+    }).catch(() => { $('fOk').disabled = false; fail(); });
+  };
+  $('fOk').onclick = () => { const v = $('fText').value.trim(); if (!v) return toast('一言入れてください'); save(v); };
+  if ($('fClear')) $('fClear').onclick = () => save('');
+}
+function renderFocus() {
+  const cur = me.focus && me.focusCurrent;
+  $('focusCard').style.display = cur ? 'block' : 'none';
+  $('focusAsk').style.display = cur ? 'none' : 'block';
+  if (cur) $('focusText').textContent = me.focus;
+  $('focusAskText').textContent = me.focus
+    ? `先月は「${me.focus}」でした。今月はどうしますか？`
+    : '一言決めておくと、毎日の気づきが見つけやすくなります';
+}
+
+/* ===== 管理者：メンバーと設定 ===== */
+let adminData = null;
+function memberUrl(t) {
+  const baseUrl = MODE === 'gas' ? (adminData && adminData.appUrl) || me.appUrl : location.href.split(/[?#]/)[0];
+  return baseUrl + '?u=' + t;
+}
+function loadAdmin() {
+  return call({ action: 'admin.list' }).then(r => {
+    if (!r || !r.ok) return fail(r);
+    adminData = r;
+    const list = r.members.slice().sort((a, b) => (b.active - a.active));
+    $('memberList').innerHTML = list.map((m, i) => `
+      <div class="card member ${m.active ? '' : 'off'}">
+        <div class="mhead"><b>${esc(m.name)}</b>${m.admin ? '<span class="badge">管理者</span>' : ''}${m.active ? '' : '<span class="badge off">停止中</span>'}</div>
+        <div class="mmeta">今月 ${m.monthCount}日${m.last ? '　・　最後 ' + esc(m.last.slice(5)) : '　・　まだ書いていません'}</div>
+        <div class="mfocus ${m.focusCurrent ? '' : 'none'}">🎯 ${m.focusCurrent ? esc(m.focus) : '今月意識すること：まだ'}</div>
+        <div class="mbtns">
+          <button data-a="url" data-i="${i}" ${m.active ? '' : 'disabled'}>🔗 URLを送る</button>
+          <button data-a="focus" data-i="${i}">🎯 意識すること</button>
+          <button class="more" data-a="more" data-i="${i}" aria-label="そのほか">⋯</button>
+        </div>
+      </div>`).join('');
+    $('memberList').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const m = list[+b.dataset.i];
+      if (b.dataset.a === 'url') openUrl(m.name, m.t);
+      if (b.dataset.a === 'focus') openFocus(m);
+      if (b.dataset.a === 'more') openMore(m);
+    });
+  }).catch(() => fail());
+}
+function openAdmin() { show('s-admin'); loadAdmin(); }
+
+function openAdd() {
+  openE(`
+    <div class="stepno">メンバーを追加</div>
+    <h2>だれを追加しますか？</h2>
+    <p class="sub">日報や一覧に出る名前です（例：村田、林）。あとから変えられないので、呼び名で決めてください</p>
+    <input class="field" id="aName" maxlength="20" placeholder="名前" autocomplete="off">
+    <label class="check"><input type="checkbox" id="aAdmin"> 管理者にする（メンバーの追加・設定ができる）</label>
+    <div class="row2"><button class="btn ghost" id="aCancel">やめる</button><button class="btn main" id="aOk">追加する</button></div>`);
+  setTimeout(() => $('aName').focus(), 250);
+  $('aCancel').onclick = closeE;
+  $('aOk').onclick = () => {
+    const name = $('aName').value.trim(); if (!name) return toast('名前を入れてください');
+    $('aOk').disabled = true;
+    call({ action: 'admin.add', name, admin: $('aAdmin').checked }).then(r => {
+      if (!r || !r.ok) { $('aOk').disabled = false; return fail(r); }
+      loadAdmin().then(() => openUrl(r.name, r.t, true));
+    }).catch(() => { $('aOk').disabled = false; fail(); });
+  };
+}
+
+function openUrl(name, t, isNew) {
+  const url = memberUrl(t);
+  openE(`
+    <div class="stepno">${isNew ? '追加しました' : '専用URL'}</div>
+    <h2>${esc(name)}さんの専用URL</h2>
+    <p class="sub">このURLを本人に送ってください。開いてホーム画面に追加すると、次からはアイコン1つで開けます</p>
+    <input class="field urlbox" id="uBox" readonly value="${esc(url)}">
+    <p class="warn">⚠ このURLを知っている人は、${esc(name)}さんとして書き込めます。本人にだけ送ってください。もし漏れたら「⋯ → URLを作り直す」</p>
+    <div class="row2"><button class="btn ghost" id="uCopy">コピー</button>${navigator.share ? '<button class="btn main" id="uShare">LINEなどで送る</button>' : ''}</div>
+    <button class="btn text" id="uClose">とじる</button>`);
+  $('uBox').onclick = () => $('uBox').select();
+  $('uCopy').onclick = () => {
+    const done = () => toast('コピーしました');
+    const old = () => { $('uBox').select(); try { document.execCommand('copy'); done(); } catch (e) { toast('URLを長押ししてコピーしてください'); } };
+    navigator.clipboard ? navigator.clipboard.writeText(url).then(done).catch(old) : old();
+  };
+  if ($('uShare')) $('uShare').onclick = () => navigator.share({ title: '気づき日報', text: `${name}さんの気づき日報のURLです（ほかの人には送らないでください）`, url }).catch(() => {});
+  $('uClose').onclick = closeE;
+}
+
+function openMore(m) {
+  const isSelf = m.t === token;
+  openE(`
+    <div class="stepno">${esc(m.name)}さん</div>
+    <div class="menu">
+      <button id="mActive" ${isSelf ? 'disabled' : ''}>${m.active ? '⏸ 停止する' : '▶ 再開する'}
+        <small>${m.active ? 'URLが使えなくなります。これまでの日報は残ります' : 'もとのURLで、また書けるようになります'}</small></button>
+      <button id="mAdmin" ${isSelf ? 'disabled' : ''}>${m.admin ? '管理者から外す' : '管理者にする'}
+        <small>管理者は、メンバーの追加・停止・今月意識することの設定ができます</small></button>
+      <button id="mReissue" ${m.active ? '' : 'disabled'}>🔄 URLを作り直す
+        <small>URLが漏れたときに。いまのURLは使えなくなります</small></button>
+    </div>
+    ${isSelf ? '<p class="warn">自分自身は停止・管理者解除できません（ほかの管理者に頼んでください）</p>' : ''}
+    <button class="btn text" id="mClose">とじる</button>`);
+  $('mClose').onclick = closeE;
+  const upd = (body, msg) => call(Object.assign({ action: 'admin.update', t: m.t }, body))
+    .then(r => { if (!r || !r.ok) return fail(r); closeE(); toast(msg); loadAdmin(); }).catch(() => fail());
+  $('mActive').onclick = () => {
+    if (m.active && !confirm(`${m.name}さんを停止しますか？`)) return;
+    upd({ active: !m.active }, m.active ? '停止しました' : '再開しました');
+  };
+  $('mAdmin').onclick = () => upd({ admin: !m.admin }, m.admin ? '管理者から外しました' : '管理者にしました');
+  $('mReissue').onclick = () => {
+    if (!confirm(`${m.name}さんのURLを作り直しますか？\nいまのURLは使えなくなります。`)) return;
+    call({ action: 'admin.reissue', t: m.t }).then(r => {
+      if (!r || !r.ok) return fail(r);
+      loadAdmin().then(() => openUrl(r.name, r.t));
+    }).catch(() => fail());
+  };
+}
+
+/* ===== イベント ===== */
+$('focusEdit').onclick = () => openFocus();
+$('focusAskBtn').onclick = () => openFocus();
+$('adminBtn').onclick = openAdmin;
+$('adminBack').onclick = () => show('s-start');
+$('addBtn').onclick = openAdd;
+$('micBtn').onclick = () => listening ? stopListen() : startListen();
+$('answer').oninput = () => { st[STEPS[st.step].key] = $('answer').value; updateNext(); saveDraft(); };
+$('stuckBtn').onclick = openSheet;
+$('sheetBg').onclick = closeSheet;
+$('shuffleBtn').onclick = () => { const s = STEPS[st.step]; sheetIdx = (sheetIdx + 1) % s.stuck.length; $('sheetQ').textContent = s.stuck[sheetIdx]; };
+$('useQBtn').onclick = () => { closeSheet(); toast('「' + $('sheetQ').textContent + '」'); startListen(); };
+$('startBtn').onclick = () => { st.step = 0; render(); };
+$('backBtn').onclick = () => { if (st.step > 0) { st.step--; render(); } };
+$('nextBtn').onclick = () => {
+  if (st.step < STEPS.length) { stopListen(); st.step++; render(); return; }
+  send();
+};
+$('againBtn').onclick = () => { st = { step: 0, event: '', thought: '', lesson: '', share: '', feel: 0, values: [], usedVoice: false }; render(); };
+
+function send() {
+  $('nextBtn').disabled = true; $('nextBtn').textContent = '送っています…';
+  const body = { u: token, event: st.event, thought: st.thought, lesson: st.lesson, share: st.share, feel: st.feel, values: st.values, mode: st.usedVoice ? 'voice' : 'text' };
+  callSave(body).then(r => {
+    if (!r || !r.ok) throw new Error((r && r.error) || 'error');
+    localStorage.removeItem(draftKey());
+    $('doneMsg').textContent = `今月 ${r.monthCount} 日目の記録です`;
+    $('doneQuote').innerHTML = st.lesson
+      ? `<div class="label">今日の言葉</div>「${esc(st.lesson)}」`
+      : '<div class="label">ひとこと</div>書けない日があっても大丈夫。続けて、月に1回読み返すことがいちばん大事です';
+    show('s-done');
+  }).catch(() => {
+    toast('送れませんでした。電波のよいところで、もう一度「送る」を押してください');
+    $('nextBtn').disabled = false; $('nextBtn').textContent = '送る';
+  });
+}
+
+/* ===== はじまり ===== */
+(function init() {
+  if (MODE === 'demo') { $('demoBar').style.display = 'block'; if (!token) token = 'demo'; }
+  if (!token) return show('s-notoken');
+  localStorage.setItem('kn_token', token);
+  callMe().then(r => {
+    if (!r || !r.ok) { localStorage.removeItem('kn_token'); return show('s-notoken'); }
+    me = r;
+    const h = new Date().getHours();
+    $('hello').textContent = `${h < 11 ? 'おはようございます' : h < 17 ? 'おつかれさまです' : 'おつかれさまでした'}、${r.name}さん`;
+    $('today').textContent = new Date().toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' });
+    $('monthPill').textContent = r.monthCount ? `今月 ${r.monthCount}日 書きました` : '今月はじめての日報';
+    renderFocus();
+    $('adminBtn').style.display = r.admin ? 'block' : 'none';
+    if (r.last && r.last.event) {
+      $('lastCard').style.display = 'block'; $('lastDate').textContent = r.last.date;
+      $('lastText').textContent = r.last.lesson ? `「${r.last.lesson}」` : r.last.event;
+    }
+    loadDraft();
+    if (st.event || st.thought) { $('startBtn').textContent = '🎤 続きから話す'; $('startBtn').onclick = () => render(); }
+    show('s-start');
+  }).catch(() => { toast('つながりませんでした。電波を確認してください'); show('s-notoken'); });
+})();
+</script>
+</body>
+</html>
